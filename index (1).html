@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sinyal">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#14213d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Sinyal Panosu</title>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#edf0f3; --surface:#ffffff; --ink:#142033; --ink2:#4a5870; --line:#d5dbe3;
+  --al:#0b7a5e; --al-bg:#ddf1ea; --sat:#b0322b; --sat-bg:#f8e0dd;
+  --tut:#667489; --tut-bg:#e6eaf0; --warn:#9a6a12; --warn-bg:#f6ebcf; --accent:#1f4e8c;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1622; --surface:#16202f; --ink:#e6ebf2; --ink2:#9aa7ba; --line:#263247;
+    --al:#43c29e; --al-bg:#133428; --sat:#f0877f; --sat-bg:#3a1c1a;
+    --tut:#97a4b8; --tut-bg:#222d3f; --warn:#e3b55b; --warn-bg:#3a2e12; --accent:#7faee8;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1622; --surface:#16202f; --ink:#e6ebf2; --ink2:#9aa7ba; --line:#263247;
+  --al:#43c29e; --al-bg:#133428; --sat:#f0877f; --sat-bg:#3a1c1a;
+  --tut:#97a4b8; --tut-bg:#222d3f; --warn:#e3b55b; --warn-bg:#3a2e12; --accent:#7faee8;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--font);-webkit-text-size-adjust:100%;min-height:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+header.top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+header.top p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+main{padding:12px 16px 96px;max-width:720px;margin:0 auto}
+
+.banner{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.banner b{font-weight:700}
+
+/* Dağılım şeridi */
+.dist{display:flex;height:44px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+.dist button{border:0;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-width:54px}
+.dist button[data-g="AL"]{background:var(--al-bg);color:var(--al)}
+.dist button[data-g="TUT"]{background:var(--tut-bg);color:var(--tut)}
+.dist button[data-g="SAT"]{background:var(--sat-bg);color:var(--sat)}
+.dist button[aria-pressed="true"]{box-shadow:inset 0 -4px 0 currentColor}
+.dist small{font-weight:500;font-size:12px;opacity:.85}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;padding:8px 12px;font-size:14px;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+.field{flex:1 1 140px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:8px 12px}
+select.field{flex:0 1 auto}
+
+/* Hisse satırları */
+.list{display:flex;flex-direction:column;gap:6px}
+.row{background:var(--surface);border:1px solid var(--line);border-left-width:5px;border-radius:10px;overflow:hidden}
+.row[data-g="AL"]{border-left-color:var(--al)}
+.row[data-g="SAT"]{border-left-color:var(--sat)}
+.row[data-g="TUT"]{border-left-color:var(--tut)}
+.row[data-g="NA"]{border-left-color:var(--line)}
+.row>button{all:unset;display:block;width:100%;box-sizing:border-box;padding:10px 12px;cursor:pointer}
+.row>button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.r1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tk{font-weight:700;font-size:16px}
+.nm{font-size:12px;color:var(--ink2);margin-left:6px}
+.px{font-weight:600}
+.chg{font-size:13px;margin-left:8px}
+.up{color:var(--al)} .dn{color:var(--sat)} .flat{color:var(--ink2)}
+.r2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.badge{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+.badge.AL{background:var(--al-bg);color:var(--al)}
+.badge.SAT{background:var(--sat-bg);color:var(--sat)}
+.badge.TUT,.badge.NA{background:var(--tut-bg);color:var(--tut)}
+.pot{margin-left:auto;font-size:13px;color:var(--ink2)}
+.detail{display:none;padding:2px 12px 12px;border-top:1px dashed var(--line)}
+.row.open .detail{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-top:10px}
+.grid div span{display:block;font-size:12px;color:var(--ink2)}
+.grid div b{font-weight:600}
+.note{margin-top:10px;font-size:13px;padding:6px 10px;border-radius:8px;background:var(--warn-bg);color:var(--warn)}
+.empty{padding:28px 12px;text-align:center;color:var(--ink2)}
+
+/* KAP */
+.kap{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.kap .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.kap .subj{margin:6px 0 2px;font-weight:600}
+.kap .when{font-size:12px;color:var(--ink2)}
+.imp{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px;color:var(--ink2)}
+.bars{display:flex;gap:2px}
+.bars i{width:9px;height:12px;border-radius:2px;background:var(--line)}
+.kap[data-e="OLUMLU"] .bars i.on{background:var(--al)}
+.kap[data-e="OLUMSUZ"] .bars i.on{background:var(--sat)}
+.kap[data-e="NÖTR"] .bars i.on{background:var(--tut)}
+.kap .ozet{font-size:13.5px;color:var(--ink2);margin:6px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kap.open .ozet{-webkit-line-clamp:unset;display:block}
+.pts{margin:6px 0 0;padding:0;list-style:none;font-size:13.5px}
+.pts li{margin:3px 0}
+.more{background:none;border:0;color:var(--accent);padding:4px 0;font-size:13px}
+
+/* Veri sekmesi */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 6px;font-size:16px}
+.card p,.card li{font-size:14px;color:var(--ink2)}
+.card ol{padding-left:20px;margin:6px 0}
+textarea.field{display:block;width:100%;min-height:96px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;margin:8px 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.msg{margin-top:8px;font-size:13px}
+.msg.ok{color:var(--al)} .msg.err{color:var(--sat)}
+.disc{font-size:12px;color:var(--ink2);margin:14px 2px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{flex:1;border:0;background:transparent;padding:12px 4px 10px;font-size:13px;color:var(--ink2)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700;box-shadow:inset 0 3px 0 var(--accent)}
+@media (prefers-reduced-motion:no-preference){ .row .detail{animation:open .15s ease-out} @keyframes open{from{opacity:0}to{opacity:1}} }
+header.top .hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ref{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;width:42px;height:42px;font-size:20px;line-height:1;color:var(--ink)}
+.ref[aria-busy="true"]{opacity:.45}
+#sub.err{color:var(--sat)}
+label.lbl{display:block;font-size:13px;color:var(--ink2);margin:10px 0 4px}
+input.field{display:block;width:100%}
+details.card>summary{cursor:pointer;font-weight:600;font-size:15px}
+details.how{margin-top:10px;font-size:14px;color:var(--ink2)}
+details.how summary{cursor:pointer;color:var(--accent)}
+</style>
+</head>
+<body>
+<header class="top"><div class="hdr"><div><h1>Sinyal Panosu</h1><p id="sub"></p></div><button class="ref" id="refresh" type="button" aria-label="Verileri yenile">↻</button></div></header>
+<main id="app"></main>
+<nav class="tabs" role="tablist" aria-label="Bölümler">
+  <button role="tab" data-t="sinyal">Sinyaller</button>
+  <button role="tab" data-t="kap">KAP</button>
+  <button role="tab" data-t="veri">Veri</button>
+</nav>
+
+<script>
+const NAMES={AEFES:"Anadolu Efes",AGHOL:"AG Anadolu Grubu",AKBNK:"Akbank",AKCNS:"Akçansa",AKFGY:"Akfen GYO",AKSA:"Aksa Akrilik",AKSEN:"Aksa Enerji",ALARK:"Alarko Holding",ALFAS:"Alfa Solar",ANHYT:"Anadolu Hayat",ANSGR:"Anadolu Sigorta",ARCLK:"Arçelik",ASELS:"Aselsan",ASTOR:"Astor Enerji",AYGAZ:"Aygaz",BIMAS:"BİM",BRSAN:"Borusan Boru",BRYAT:"Borusan Yatırım",BUCIM:"Bursa Çimento",CANTE:"Çan2 Termik",CCOLA:"Coca-Cola İçecek",CIMSA:"Çimsa",CLEBI:"Çelebi",DOAS:"Doğuş Otomotiv",DOHOL:"Doğan Holding",ECILC:"Eczacıbaşı İlaç",EGEEN:"Ege Endüstri",EKGYO:"Emlak Konut",ENJSA:"Enerjisa",ENKAI:"Enka İnşaat",EREGL:"Ereğli Demir Çelik",FROTO:"Ford Otosan",GARAN:"Garanti BBVA",GESAN:"Girişim Elektrik",GLYHO:"Global Yatırım",GUBRF:"Gübre Fabrikaları",GWIND:"Galata Wind",HALKB:"Halkbank",HEKTS:"Hektaş",ICBCT:"ICBC Turkey",IPEKE:"İpek Enerji",ISCTR:"İş Bankası",ISGYO:"İş GYO",ISMEN:"İş Yatırım",KARSN:"Karsan",KCHOL:"Koç Holding",KONTR:"Kontrolmatik",KONYA:"Konya Çimento",KORDS:"Kordsa",KOZAA:"Koza Anadolu",KOZAL:"Koza Altın",KRDMD:"Kardemir",MAVI:"Mavi",MGROS:"Migros",ODAS:"Odaş Elektrik",OTKAR:"Otokar",OYAKC:"Oyak Çimento",PETKM:"Petkim",PGSUS:"Pegasus",SAHOL:"Sabancı Holding",SASA:"Sasa Polyester",SISE:"Şişecam",SKBNK:"Şekerbank",SOKM:"Şok Marketler",TAVHL:"TAV Havalimanları",TCELL:"Turkcell",THYAO:"Türk Hava Yolları",TKFEN:"Tekfen",TOASO:"Tofaş",TRKCM:"Trakya Cam",TSKB:"TSKB",TTKOM:"Türk Telekom",TTRAK:"Türk Traktör",TUPRS:"Tüpraş",ULKER:"Ülker",VAKBN:"VakıfBank",VESBE:"Vestel Beyaz Eşya",VESTL:"Vestel",YKBNK:"Yapı Kredi",ZOREN:"Zorlu Enerji"};
+
+/* ÖRNEK VERİ — gerçek değildir, sadece tasarımı göstermek içindir */
+const S=(fiyat,gd,fk,pd,hedef,pot,tav,kar,by,rsi,trend,tek,zk)=>({fiyat,gunluk_degisim:gd,fk,pd_dd:pd,hedef_fiyat:hedef,potansiyel:pot,tavsiye:tav,son_ceyrek_kar:kar,kar_buyume_yy:by,rsi,trend,teknik_sinyal:tek,zarar_kar_gecisi:zk||null});
+const SAMPLE_STOCKS={
+ "GARAN.IS":S(130,1.2,5.0,1.1,200,53.8,"GÜÇLÜ AL",41.2e9,12,44.2,"YÜKSELİŞ","TUT"),
+ "THYAO.IS":S(300,-0.8,3.8,0.4,450,50,"AL",18.5e9,-8,28.5,"YÜKSELİŞ","AL"),
+ "ASELS.IS":S(385,2.1,44,5.5,440,14.3,"AL",3.9e9,35,72.4,"YÜKSELİŞ","SAT?"),
+ "TUPRS.IS":S(405,-1.5,9.5,1.2,480,18.5,"AL",45.9e9,80,55,"YÜKSELİŞ","TUT"),
+ "EREGL.IS":S(40,0.3,null,0.95,38,-5,"TUT",-1.2e9,null,48,"DÜŞÜŞ","TUT","kârdan zarara geçti"),
+ "FROTO.IS":S(81,0,9,1.8,148,82.7,"AL",9e9,-22,66,"DÜŞÜŞ","TUT"),
+ "TOASO.IS":S(316,3.4,12.5,2.5,431,36.4,"AL",2.9e9,197,61,"YÜKSELİŞ","TUT"),
+ "KCHOL.IS":S(220,0.9,11,0.54,314,42.7,"AL",10.2e9,18,52,"YÜKSELİŞ","TUT"),
+ "TCELL.IS":S(98,-0.2,11,0.7,154,57,"GÜÇLÜ AL",6.1e9,9,33,"YÜKSELİŞ","AL?"),
+ "BIMAS.IS":S(418,1.6,20,null,520,24.4,"AL",14.9e9,25,58,"YÜKSELİŞ","TUT"),
+ "SISE.IS":S(42,-2.4,10.8,0.47,null,null,"TUT",-0.3e9,null,38,"DÜŞÜŞ","TUT"),
+ "VESTL.IS":S(52,-3.1,null,1.9,40,-23,"SAT",-0.8e9,null,74,"DÜŞÜŞ","SAT"),
+ "ISCTR.IS":{hata:"veri alınamadı"}
+};
+const SAMPLE_KAP=[
+ {index:3,ticker:"THYAO",sirket:"Türk Hava Yolları A.O.",subject:"Pay Geri Alım İşlemleri",publishDate:"örnek · 14:42",_etki_etiket:"OLUMLU",_etki_skor:6,_metin_ozeti:"Şirketimiz tarafından geri alım programı kapsamında payların geri alımı gerçekleştirilmiştir…",_olumlu_eslesen:[["Şirket kendi payını topluyor — genelde güven sinyali olarak okunur",6]],_olumsuz_eslesen:[]},
+ {index:2,ticker:"VESTL",sirket:"Vestel Elektronik",subject:"Özel Durum Açıklaması (Genel)",publishDate:"örnek · 13:15",_etki_etiket:"OLUMSUZ",_etki_skor:7,_metin_ozeti:"Bir ihtilaf nedeniyle şirketimiz aleyhine dava açılmıştır…",_olumlu_eslesen:[],_olumsuz_eslesen:[["Hukuki risk/belirsizlik",6]]},
+ {index:1,ticker:"BIMAS",sirket:"BİM Birleşik Mağazalar",subject:"Finansal Rapor",publishDate:"örnek · 09:05",_etki_etiket:"NÖTR",_etki_skor:3,_metin_ozeti:"Ara dönem finansal tablolar kamuya açıklanmıştır…",_olumlu_eslesen:[],_olumsuz_eslesen:[]}
+];
+
+/* ---------- Durum ---------- */
+const DEFAULT_REPO="sefaadguzel123-source/bist-tarama-robotu";
+const state={tab:"sinyal",mode:"analist",filter:"ALL",sort:"pot",q:"",kapFilter:"ALL",open:new Set(),kapOpen:new Set(),
+  stocks:SAMPLE_STOCKS,kap:SAMPLE_KAP,sample:true,loadedAt:null,stocksAt:null,kapAt:null,err:null,busy:false,lastFetch:0};
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+(function restore(){
+  try{
+    const s=store.get("bp_stocks"),k=store.get("bp_kap"),m=store.get("bp_meta");
+    if(s){const o=JSON.parse(s);if(o&&typeof o==="object"){state.stocks=o;state.sample=false}}
+    if(k){const a=JSON.parse(k);if(Array.isArray(a)){state.kap=a;state.sample=false}}
+    if(m){const o=JSON.parse(m);state.loadedAt=o.at||null;state.stocksAt=o.stocksAt||null;state.kapAt=o.kapAt||null}
+  }catch(e){}
+})();
+const saveMeta=()=>store.set("bp_meta",JSON.stringify({at:state.loadedAt,stocksAt:state.stocksAt,kapAt:state.kapAt}));
+
+/* ---------- Yardımcılar ---------- */
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(v==null||v===false)continue;
+    if(k==="class")e.className=v;
+    else if(k==="text")e.textContent=v;
+    else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v===true?"":v);
+  }
+  for(const kid of kids.flat()){if(kid==null||kid===false)continue;e.append(kid.nodeType?kid:document.createTextNode(kid))}
+  return e;
+}
+const nf=(v,d=2)=>v==null||isNaN(v)?"–":Number(v).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(v,d=1)=>v==null||isNaN(v)?"–":(v>0?"+":"")+Number(v).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d})+"%";
+const milyon=v=>v==null?"–":Math.round(v/1e6).toLocaleString("tr-TR")+" M TL";
+const code=k=>String(k).replace(/\.IS$/,"");
+function grupAnalist(t){if(t==="AL"||t==="GÜÇLÜ AL")return"AL";if(t==="SAT"||t==="GÜÇLÜ SAT")return"SAT";if(t==="TUT")return"TUT";return"NA"}
+function grupTeknik(t){if(t==="AL"||t==="AL?")return"AL";if(t==="SAT"||t==="SAT?")return"SAT";if(t==="TUT")return"TUT";return"NA"}
+const grup=d=>state.mode==="analist"?grupAnalist(d.tavsiye):grupTeknik(d.teknik_sinyal);
+const chgCls=v=>v>0?"up":v<0?"dn":"flat";
+
+/* ---------- Üst bilgi ---------- */
+function fmtT(iso){
+  if(!iso)return null;const d=new Date(iso);if(isNaN(d))return null;
+  return new Date().toDateString()===d.toDateString()
+    ?d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})
+    :d.toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+}
+function renderSub(){
+  const el=document.getElementById("sub");
+  const parts=[Object.keys(state.stocks).length+" hisse"];
+  if(state.sample)parts.push("örnek veri");
+  else{const a=fmtT(state.stocksAt||state.loadedAt),b=fmtT(state.kapAt);if(a)parts.push("sinyal "+a);if(b)parts.push("KAP "+b)}
+  if(state.busy)parts.push("güncelleniyor…");
+  if(state.err){el.className="err";el.textContent=state.err}else{el.className="";el.textContent=parts.join(" · ")}
+}
+
+/* ---------- Sinyaller ---------- */
+function sayilar(){
+  const c={AL:0,TUT:0,SAT:0};
+  for(const d of Object.values(state.stocks)){if(d.hata)continue;const g=grup(d);if(c[g]!=null)c[g]++}
+  return c;
+}
+function renderSinyal(app){
+  if(state.sample)app.append(h("div",{class:"banner"},h("b",{text:"Örnek veri. "}),"Bu ekrandaki rakamlar gerçek değildir. Canlı bağlantıyı “Veri” sekmesinden kurun."));
+  const c=sayilar(),toplam=c.AL+c.TUT+c.SAT||1;
+  const dist=h("div",{class:"dist",role:"group","aria-label":"Sinyal dağılımı, dokunarak süz"});
+  for(const g of ["AL","TUT","SAT"]){
+    dist.append(h("button",{"data-g":g,"aria-pressed":String(state.filter===g),style:"flex:"+Math.max(c[g],0.0001)/toplam+" 1 0",onclick:()=>{state.filter=state.filter===g?"ALL":g;refreshSinyal()}},
+      h("span",{text:g}),h("small",{class:"num",text:String(c[g])})));
+  }
+  app.append(dist);
+
+  const seg=h("div",{class:"seg",role:"group","aria-label":"Sinyal kaynağı"});
+  for(const [m,l] of [["analist","Analist"],["teknik","Teknik"]]){
+    seg.append(h("button",{"aria-pressed":String(state.mode===m),onclick:()=>{state.mode=m;refreshSinyal()}},l));
+  }
+  const q=h("input",{class:"field",type:"search",placeholder:"Hisse ara",value:state.q,"aria-label":"Hisse ara",oninput:e=>{state.q=e.target.value;renderList()}});
+  const sort=h("select",{class:"field","aria-label":"Sırala",onchange:e=>{state.sort=e.target.value;renderList()}},
+    h("option",{value:"pot",selected:state.sort==="pot"},"Potansiyel"),
+    h("option",{value:"gun",selected:state.sort==="gun"},"Günlük değişim"),
+    h("option",{value:"kod",selected:state.sort==="kod"},"Kod (A-Z)"));
+  app.append(h("div",{class:"controls"},seg,q,sort));
+  app.append(h("div",{class:"list",id:"list"}));
+  app.append(h("p",{class:"disc",text:"Bu bir yatırım tavsiyesi değildir. Etiketler analist görüşü ve basit teknik göstergelerden otomatik üretilir."}));
+  renderList();
+}
+function refreshSinyal(){const a=document.getElementById("app");a.textContent="";renderSinyal(a)}
+function renderList(){
+  const box=document.getElementById("list");if(!box)return;box.textContent="";
+  const q=state.q.trim().toLocaleLowerCase("tr-TR");
+  let items=Object.entries(state.stocks).map(([k,d])=>({k:code(k),d}));
+  if(q)items=items.filter(({k})=>k.toLocaleLowerCase("tr-TR").includes(q)||(NAMES[k]||"").toLocaleLowerCase("tr-TR").includes(q));
+  if(state.filter!=="ALL")items=items.filter(({d})=>!d.hata&&grup(d)===state.filter);
+  const val=(a,f)=>{const v=f(a);return v==null||isNaN(v)?-Infinity:v};
+  if(state.sort==="pot")items.sort((a,b)=>val(b,x=>x.d.potansiyel)-val(a,x=>x.d.potansiyel));
+  else if(state.sort==="gun")items.sort((a,b)=>val(b,x=>x.d.gunluk_degisim)-val(a,x=>x.d.gunluk_degisim));
+  else items.sort((a,b)=>a.k.localeCompare(b.k,"tr"));
+  if(!items.length){box.append(h("div",{class:"empty",text:"Bu süzgece uyan hisse yok. Süzgeci kaldırmak için renkli şeride tekrar dokunun."}));return}
+  for(const {k,d} of items)box.append(satir(k,d));
+}
+function satir(k,d){
+  if(d.hata)return h("div",{class:"row","data-g":"NA"},h("div",{style:"padding:10px 12px"},h("span",{class:"tk",text:k}),h("span",{class:"nm",text:"veri alınamadı"})));
+  const g=grup(d),acik=state.open.has(k);
+  const row=h("div",{class:"row"+(acik?" open":""),"data-g":g});
+  const btn=h("button",{"aria-expanded":String(acik),onclick:()=>{state.open.has(k)?state.open.delete(k):state.open.add(k);const o=state.open.has(k);row.classList.toggle("open",o);btn.setAttribute("aria-expanded",String(o))}},
+    h("div",{class:"r1"},
+      h("span",{},h("span",{class:"tk",text:k}),h("span",{class:"nm",text:NAMES[k]||""})),
+      h("span",{class:"num"},h("span",{class:"px",text:nf(d.fiyat)}),h("span",{class:"chg "+chgCls(d.gunluk_degisim),text:pct(d.gunluk_degisim,1)}))),
+    h("div",{class:"r2"},
+      h("span",{class:"badge "+grupAnalist(d.tavsiye),text:"Analist "+(d.tavsiye||"–")}),
+      h("span",{class:"badge "+grupTeknik(d.teknik_sinyal),text:"Teknik "+(d.teknik_sinyal||"–")}),
+      h("span",{class:"pot num",text:d.potansiyel==null?"":"Hedefe "+pct(d.potansiyel,0)})));
+  const det=h("div",{class:"detail"},
+    h("div",{class:"grid num"},
+      cell("F/K",nf(d.fk)),cell("PD/DD",nf(d.pd_dd)),
+      cell("Hedef fiyat",nf(d.hedef_fiyat)),cell("RSI",nf(d.rsi,1)),
+      cell("Trend (MA50/MA200)",d.trend||"–"),cell("Son çeyrek net kâr",milyon(d.son_ceyrek_kar)),
+      cell("Kâr büyümesi (yıllık)",d.kar_buyume_yy==null?"–":pct(d.kar_buyume_yy,0))),
+    d.zarar_kar_gecisi?h("div",{class:"note",text:"Bilanço: "+d.zarar_kar_gecisi}):null);
+  row.append(btn,det);return row;
+}
+const cell=(l,v)=>h("div",{},h("span",{text:l}),h("b",{text:v}));
+
+/* ---------- KAP ---------- */
+const kv=(b,...ks)=>{for(const k of ks)if(b[k]!=null&&b[k]!=="")return b[k];return null};
+function renderKap(app){
+  if(state.sample)app.append(h("div",{class:"banner"},h("b",{text:"Örnek veri. "}),"Gerçek bildirimler için “Veri” sekmesinden canlı bağlantıyı kurun."));
+  const seg=h("div",{class:"seg",role:"group","aria-label":"Etki süzgeci",style:"margin-bottom:12px"});
+  for(const [f,l] of [["ALL","Hepsi"],["OLUMLU","Olumlu"],["OLUMSUZ","Olumsuz"],["NÖTR","Nötr"]])
+    seg.append(h("button",{"aria-pressed":String(state.kapFilter===f),onclick:()=>{state.kapFilter=f;const a=document.getElementById("app");a.textContent="";renderKap(a)}},l));
+  app.append(seg);
+  let items=[...state.kap].sort((a,b)=>(kv(b,"index","disclosureIndex")||0)-(kv(a,"index","disclosureIndex")||0));
+  items=items.filter(b=>state.kapFilter==="ALL"||(kv(b,"etiket","_etki_etiket")||"NÖTR")===state.kapFilter);
+  if(!items.length){app.append(h("div",{class:"empty",text:(!state.kap.length&&!state.sample)?"Henüz kaydedilmiş KAP bildirimi yok. Robot yeni bir bildirim yakaladığında burada görünür.":"Gösterilecek bildirim yok."}));return}
+  for(const b of items){
+    const id=kv(b,"index","disclosureIndex")+"-"+kv(b,"ticker","relatedStocks");
+    const e=kv(b,"etiket","_etki_etiket")||"NÖTR",skor=Number(kv(b,"skor","_etki_skor"))||0;
+    const acik=state.kapOpen.has(id);
+    const ozet=kv(b,"ozet","_metin_ozeti"),ol=kv(b,"olumlu","_olumlu_eslesen")||[],os=kv(b,"olumsuz","_olumsuz_eslesen")||[];
+    const card=h("div",{class:"kap"+(acik?" open":""),"data-e":e});
+    const bars=h("span",{class:"bars","aria-hidden":"true"});for(let i=1;i<=10;i++)bars.append(h("i",{class:i<=skor?"on":""}));
+    const pts=h("ul",{class:"pts"});
+    os.forEach(p=>pts.append(h("li",{text:"🔴 "+p[0]})));ol.forEach(p=>pts.append(h("li",{text:"🟢 "+p[0]})));
+    if(!os.length&&!ol.length)pts.append(h("li",{text:"⚪ Belirgin bir olumlu/olumsuz ifade bulunamadı"}));
+    const more=h("button",{class:"more","aria-expanded":String(acik),onclick:()=>{state.kapOpen.has(id)?state.kapOpen.delete(id):state.kapOpen.add(id);const o=state.kapOpen.has(id);card.classList.toggle("open",o);more.setAttribute("aria-expanded",String(o));more.textContent=o?"Daralt":"Devamı"}},acik?"Daralt":"Devamı");
+    card.append(
+      h("div",{class:"head"},h("span",{class:"tk",text:kv(b,"ticker","relatedStocks")||"–"}),h("span",{class:"badge "+(e==="OLUMLU"?"AL":e==="OLUMSUZ"?"SAT":"TUT"),text:e==="OLUMLU"?"Olumlu olabilir":e==="OLUMSUZ"?"Olumsuz olabilir":"Nötr"})),
+      h("div",{class:"subj",text:kv(b,"subject","konu")||"–"}),
+      h("div",{class:"when",text:(kv(b,"sirket","kapTitle")||"")+" · "+(kv(b,"tarih","publishDate")||"")}),
+      h("div",{class:"imp"},bars,h("span",{class:"num",text:"Önem "+skor+"/10"})),
+      ozet?h("div",{class:"ozet",text:ozet}):null,pts,ozet||pts.children.length>1?more:null);
+    app.append(card);
+  }
+  app.append(h("p",{class:"disc",text:"Olumlu/olumsuz etiketleri bildirim metnindeki ifadelere bakan kaba bir taramadır. Yapay zeka analizi veya yatırım tavsiyesi değildir. Kesin karar için bildirimin tamamını okuyun."}));
+}
+
+/* ---------- Canlı veri (GitHub) ---------- */
+const GH=()=>({tok:store.get("gh_tok"),repo:store.get("gh_repo")||DEFAULT_REPO});
+function ghFetch(path){
+  const {tok,repo}=GH();
+  return fetch("https://api.github.com/repos/"+repo+"/contents/"+path,{headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github.raw+json"},cache:"no-store"});
+}
+async function ghCommitTime(path){
+  try{
+    const {tok,repo}=GH();
+    const r=await fetch("https://api.github.com/repos/"+repo+"/commits?per_page=1&path="+encodeURIComponent(path),{headers:{Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"},cache:"no-store"});
+    if(!r.ok)return null;
+    const a=await r.json();
+    return (a[0]&&a[0].commit&&a[0].commit.committer&&a[0].commit.committer.date)||null;
+  }catch(e){return null}
+}
+function rerender(){
+  renderSub();
+  if(state.tab==="sinyal")refreshSinyal();
+  else if(state.tab==="kap"){const a=document.getElementById("app");a.textContent="";renderKap(a)}
+}
+async function yenile(){
+  if(!GH().tok||state.busy)return;
+  state.busy=true;state.err=null;state.lastFetch=Date.now();
+  renderSub();document.getElementById("refresh").setAttribute("aria-busy","true");
+  try{
+    const [r1,r2]=await Promise.all([ghFetch("data/last_run.json"),ghFetch("data/kap_log.json")]);
+    if(r1.status===401||r1.status===403||r2.status===401)throw new Error("auth");
+    if(r1.status===404)throw new Error("repo");
+    if(!r1.ok)throw new Error("http");
+    const stocks=await r1.json();
+    if(!stocks||typeof stocks!=="object"||Array.isArray(stocks))throw new Error("format");
+    state.stocks=stocks;
+    if(r2.ok){const kap=await r2.json();if(Array.isArray(kap))state.kap=kap}
+    else if(r2.status===404){state.kap=[]}
+    state.sample=false;state.loadedAt=new Date().toISOString();
+    store.set("bp_stocks",JSON.stringify(state.stocks));store.set("bp_kap",JSON.stringify(state.kap));
+    const [t1,t2]=await Promise.all([ghCommitTime("data/last_run.json"),ghCommitTime("data/kap_log.json")]);
+    state.stocksAt=t1;state.kapAt=t2;saveMeta();
+  }catch(e){
+    const m=String(e&&e.message);
+    state.err=m==="auth"?"Anahtar geçersiz ya da süresi dolmuş. Veri sekmesinden yenileyin."
+      :m==="repo"?"Depo ya da data/last_run.json bulunamadı. Depo adını ve anahtarın bu depoya erişimini kontrol edin."
+      :m==="format"?"Dosya beklenen biçimde değil."
+      :(state.sample?"Bağlanılamadı. İnternetinizi kontrol edin.":"Bağlanılamadı, son kayıtlı veri gösteriliyor.");
+  }
+  state.busy=false;document.getElementById("refresh").removeAttribute("aria-busy");rerender();
+}
+
+/* ---------- Veri ---------- */
+function renderVeri(app){
+  const {tok,repo}=GH();
+  const inRepo=h("input",{class:"field",type:"text",value:repo,autocapitalize:"off",autocorrect:"off",spellcheck:"false","aria-label":"Depo adı"});
+  const inTok=h("input",{class:"field",type:"password",placeholder:tok?"Kayıtlı anahtar var (değiştirmek için yenisini yazın)":"github_pat_…",autocomplete:"off",autocapitalize:"off",autocorrect:"off","aria-label":"Erişim anahtarı"});
+  const mLive=h("div",{class:"msg","aria-live":"polite",text:tok?"Canlı bağlantı açık.":"Canlı bağlantı kapalı."});
+  const live=h("div",{class:"card"},
+    h("h2",{text:"Canlı bağlantı"}),
+    h("p",{text:"Robotların GitHub’a yazdığı veriyi kendiliğinden çeker. Anahtar yalnızca bu cihazda saklanır."}),
+    h("label",{class:"lbl",text:"Depo"}),inRepo,
+    h("label",{class:"lbl",text:"Erişim anahtarı (salt okunur)"}),inTok,
+    h("div",{class:"btns",style:"margin-top:10px"},
+      h("button",{class:"btn",type:"button",onclick:async()=>{
+        const r=inRepo.value.trim().replace(/^https?:\/\/github\.com\//,"").replace(/\/+$/,"");
+        const t=inTok.value.trim()||store.get("gh_tok");
+        if(!/^[\w.-]+\/[\w.-]+$/.test(r)){mLive.className="msg err";mLive.textContent="Depo adı “kullanıcı/depo” biçiminde olmalı.";return}
+        if(!t){mLive.className="msg err";mLive.textContent="Erişim anahtarını yapıştırın.";return}
+        store.set("gh_repo",r);store.set("gh_tok",t);inTok.value="";
+        mLive.className="msg";mLive.textContent="Bağlanılıyor…";
+        state.busy=false;await yenile();
+        if(state.err){mLive.className="msg err";mLive.textContent=state.err}else{mLive.className="msg ok";mLive.textContent="Bağlandı, veriler yüklendi."}
+      }},"Kaydet ve bağlan"),
+      h("button",{class:"btn ghost",type:"button",onclick:()=>{store.del("gh_tok");state.err=null;renderSub();mLive.className="msg";mLive.textContent="Anahtar bu cihazdan silindi.";inTok.placeholder="github_pat_…"}},"Bağlantıyı kaldır")),
+    mLive,
+    h("details",{class:"how"},h("summary",{text:"Erişim anahtarını nasıl oluştururum?"}),
+      h("ol",{},
+        h("li",{text:"github.com’da profil resminiz → Settings → Developer settings"}),
+        h("li",{text:"Personal access tokens → Fine-grained tokens → Generate new token"}),
+        h("li",{text:"Repository access: Only select repositories → bist-tarama-robotu"}),
+        h("li",{text:"Permissions → Repository permissions → Contents: Read-only"}),
+        h("li",{text:"Expiration: 1 yıl. Generate token deyip çıkan kodu kopyalayın ve yukarıya yapıştırın"})),
+      h("p",{text:"Anahtar yalnızca bu depoyu okuyabilir, hiçbir şeyi değiştiremez. Telefonunuzu kaybederseniz GitHub’dan silmeniz yeterli."})));
+
+  const t1=h("textarea",{class:"field",placeholder:"last_run.json içeriğini buraya yapıştırın","aria-label":"last_run.json"});
+  const t2=h("textarea",{class:"field",placeholder:"kap_log.json içeriğini buraya yapıştırın","aria-label":"kap_log.json"});
+  const m1=h("div",{class:"msg","aria-live":"polite"}),m2=h("div",{class:"msg","aria-live":"polite"});
+  const say=(m,ok,t)=>{m.className="msg "+(ok?"ok":"err");m.textContent=t};
+  const manual=h("details",{class:"card"},h("summary",{text:"Elle yükleme (yedek yöntem)"}),
+    h("p",{text:"Canlı bağlantı çalışmazsa dosya içeriğini kopyalayıp yapıştırabilirsiniz."}),
+    t1,h("div",{class:"btns"},h("button",{class:"btn",type:"button",onclick:()=>{
+      try{const o=JSON.parse(t1.value.trim());
+        if(!o||typeof o!=="object"||Array.isArray(o)||!Object.keys(o).length)throw new Error("bos");
+        state.stocks=o;state.sample=false;state.loadedAt=new Date().toISOString();state.stocksAt=null;
+        store.set("bp_stocks",JSON.stringify(o));saveMeta();rerender();say(m1,true,Object.keys(o).length+" hisse yüklendi.");
+      }catch(e){say(m1,false,"Bu metin geçerli bir last_run.json gibi görünmüyor. Dosyanın tamamını kopyaladığınızdan emin olun.")}
+    }},"Hisse verisini yükle")),m1,
+    t2,h("div",{class:"btns"},h("button",{class:"btn",type:"button",onclick:()=>{
+      try{const a=JSON.parse(t2.value.trim());if(!Array.isArray(a))throw new Error("dizi degil");
+        state.kap=a;state.sample=false;store.set("bp_kap",JSON.stringify(a));
+        if(!state.loadedAt){state.loadedAt=new Date().toISOString();saveMeta()}
+        rerender();say(m2,true,a.length+" bildirim yüklendi.");
+      }catch(e){say(m2,false,"Bu metin geçerli bir bildirim listesi gibi görünmüyor. Metin köşeli parantezle başlayıp bitmeli.")}
+    }},"KAP verisini yükle")),m2);
+  const reset=h("div",{class:"card"},h("h2",{text:"Sıfırla"}),h("p",{text:"Bu cihazda saklanan veriyi siler ve örnek veriye döner. Canlı bağlantı anahtarı silinmez."}),
+    h("div",{class:"btns"},h("button",{class:"btn ghost",type:"button",onclick:()=>{["bp_stocks","bp_kap","bp_meta"].forEach(store.del);state.stocks=SAMPLE_STOCKS;state.kap=SAMPLE_KAP;state.sample=true;state.loadedAt=state.stocksAt=state.kapAt=null;state.err=null;renderSub();go("sinyal")}},"Örnek veriye dön")));
+  app.append(live,manual,reset,h("p",{class:"disc",text:"Veriler ve anahtar yalnızca bu cihazın tarayıcısında saklanır. Bu pano yatırım tavsiyesi vermez."}));
+}
+
+/* ---------- Sekmeler ---------- */
+function go(t){
+  state.tab=t;
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));
+  const a=document.getElementById("app");a.textContent="";
+  (t==="sinyal"?renderSinyal:t==="kap"?renderKap:renderVeri)(a);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.t)));
+document.getElementById("refresh").addEventListener("click",()=>yenile());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-state.lastFetch>60000)yenile()});
+setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-state.lastFetch>300000)yenile()},60000);
+renderSub();go("sinyal");yenile();
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+</script>
+</body>
+</html>
